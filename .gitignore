@@ -2,3 +2,8 @@
 *.pyc
 __pycache__/
 .env
+
+# Local agent steering (personal setup, not published)
+.kiro/
+AGENTS.md
+CLAUDE.md
