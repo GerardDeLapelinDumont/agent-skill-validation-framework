@@ -28,6 +28,7 @@ Across 5 production skills over 10 weeks:
 ## Compatibility
 
 Fully compatible with:
+
 - [Anthropic Agent Skills Open Standard](https://agentskills.io) — all extensions are additive
 - [Agent SOPs](https://github.com/strands-agents/agent-sops) — STRICT mode complements RFC 2119 constraints
 

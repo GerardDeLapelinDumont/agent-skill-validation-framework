@@ -15,13 +15,7 @@ jobs:
       - name: Check markdown formatting
         uses: DavidAnson/markdownlint-cli2-action@v19
         with:
-          globs: '**/*.md'
-          config: |
-            {
-              "MD013": false,
-              "MD033": false,
-              "MD041": false
-            }
+          config: .markdownlint-cli2.jsonc
 
       - name: Check Python syntax
         run: python3 -m py_compile examples/scripts/validate-draft.py

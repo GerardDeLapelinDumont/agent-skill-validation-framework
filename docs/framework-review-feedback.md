@@ -21,10 +21,12 @@
 ## Feedback: Issues to Address
 
 ### 1. Confidence Scoring Doesn't Generalize
+
 **Problem:** HIGH/MEDIUM/LOW criteria are defined purely in CRM/SFDC terms. The blog says "criteria must be specific to your domain" but only gives one domain's criteria. For non-CRM skills (memory management, file operations, etc.), there's no guidance on how to define confidence.
 
 **Action:** Add a confidence meta-template to the Skill Authoring Guide. Something like:
 > To define confidence for your skill, answer four questions:
+>
 > 1. What constitutes a complete source input?
 > 2. What external record must be linked for full trust?
 > 3. What ambiguity would make you hesitate to submit without human review?
@@ -33,18 +35,22 @@
 Provide 2-3 worked examples across different domains (CRM, file management, data pipeline).
 
 ### 2. No Guidance on Skill Composition
+
 **Problem:** The framework treats each skill as isolated. No guidance on chaining, dependencies, or shared state between skills. Production skills already do this (generator → queue → submission), but it's not formalized.
 
 **Action:** Add a new section to the Skill Authoring Guide covering:
+
 - Dependency declaration ("this skill requires skill X to have run first")
 - Shared state access patterns (multiple skills reading/writing the same data directory)
 - Error propagation across skill boundaries (skill A fails → impact on skill B)
 - Queue files as the inter-skill communication contract
 
 ### 3. Validation Script Data Contract is Underspecified
+
 **Problem:** Exit codes (0/1/2) are clear, but there's no contract for what the script should output. No defined JSON schema for error details, failed checks, or warnings. The agent needs structured output to populate summaries and flag issues.
 
 **Action:** Define a standard JSON output contract for validation scripts:
+
 ```json
 {
   "status": "PASSED|FAILED|WARNINGS",
@@ -52,47 +58,58 @@ Provide 2-3 worked examples across different domains (CRM, file management, data
   "warnings": [{"field": "...", "message": "..."}]
 }
 ```
+
 Add this to the Skill Authoring Guide and update the `validate-draft.py` example.
 
 ### 4. No Rollback/Undo Guidance
+
 **Problem:** STRICT mode guarantees forward progress but has no concept of partial failure recovery. Error Transparency says PROCEED but doesn't distinguish between retry, skip, rollback, or halt. Skills that modify files or external systems can leave inconsistent state on mid-execution failure.
 
 **Action:** Add a "Failure Recovery" section covering:
+
 - Checkpointing: snapshot state before destructive operations
 - HALT as an option alongside PROCEED in the Error Transparency Protocol
 - Guidance on when to rollback vs. checkpoint-and-halt vs. skip-and-continue
 - Example: file cleanup skill that deletes 3 of 6 files before failing
 
 ### 5. Empty Examples Directory
+
 **Problem:** README says "Check the examples/ directory for reference implementations" — `examples/scripts/` is empty. The blog has a validator code snippet that isn't in the repo as a runnable file.
 
 **Action:**
+
 - Add a working `examples/scripts/validate-draft.py` (from the blog post snippet)
 - Add a complete reference SKILL.md with all extensions applied
 - Add sample `.last-run` and `pending-items.json` files showing the expected schema
 
 ### 6. No Sample State Files
+
 **Problem:** State persistence section describes file formats in prose but doesn't include concrete examples. Implementers have to reverse-engineer the schema.
 
 **Action:** Add to `examples/`:
+
 - `examples/state/.last-run` — sample with all fields
 - `examples/state/pending-items.json` — sample queue file
 - `examples/state/logs/submitted.json` — sample submission log with duplicate detection fields
 
 ### 7. Duplicate Blog Post Versions
+
 **Problem:** Two versions exist (`blog-post.md` and `blog-post-medium.md`) plus two HTML exports. The Medium version is canonical (README links to it). Creates confusion.
 
 **Action:** Either remove the non-canonical version or add a note at the top of `blog-post.md` pointing to the Medium version as canonical.
 
 ### 8. No CI/Tests/Linting
+
 **Problem:** A framework that advocates for validation should validate itself.
 
 **Action:** Add a GitHub Action that checks:
+
 - Markdown formatting/linting
 - Link validity
 - Example scripts are syntactically valid Python
 
 ### 9. No Roadmap
+
 **Problem:** Blog post "What's Next" section promises validation script libraries, confidence calibration, and cross-skill state — but the repo has no tracking for these.
 
 **Action:** Add `ROADMAP.md` or use GitHub Issues to track planned vs. aspirational features.

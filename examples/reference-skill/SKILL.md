@@ -15,6 +15,7 @@ A reference implementation showing all Agent Skill Validation Framework extensio
 | `generate insights [N] days` | Scan last N days specifically |
 
 ## Parameters
+
 - `days`: Number of days to scan (optional — auto-calculated from last run)
 
 ## Queue Paths
@@ -28,6 +29,7 @@ A reference implementation showing all Agent Skill Validation Framework extensio
 ## Execution Mode: STRICT
 
 **Before executing ANY tools:**
+
 1. Read this ENTIRE skill file
 2. Follow each step IN ORDER
 3. Do NOT skip steps
@@ -39,7 +41,7 @@ A reference implementation showing all Agent Skill Validation Framework extensio
 
 **BEFORE starting, display this plan:**
 
-```
+```text
 ═══════════════════════════════════════════════════════════
 INSIGHT GENERATOR
 ═══════════════════════════════════════════════════════════
@@ -88,6 +90,7 @@ EXECUTION PLAN:
 ## Step 3: Extract Findings
 
 For each potential finding, extract:
+
 - **Title:** Brief descriptive title
 - **Description:** 50+ chars with specific details
 - **Category:** Must match allowed enum values
@@ -104,11 +107,13 @@ python3 scripts/validate-draft.py <draft_file>
 ```
 
 Exit codes:
+
 - `0` = PASSED → proceed
 - `1` = FAILED → exclude from queue, log reason
 - `2` = WARNINGS → proceed with warnings noted
 
 The script returns JSON conforming to the validation data contract:
+
 ```json
 {
   "status": "PASSED|FAILED|WARNINGS",
@@ -134,6 +139,7 @@ The script returns JSON conforming to the validation data contract:
 ## Step 6: Assign Confidence Levels
 
 **HIGH** — ALL of the following:
+
 - Clear source event with complete context
 - All required fields populated and validated
 - Linked to external record (opportunity preferred, account minimum)
@@ -141,12 +147,14 @@ The script returns JSON conforming to the validation data contract:
 - Unambiguous classification
 
 **MEDIUM** — ANY of the following:
+
 - Likely valid but missing one HIGH criterion
 - No external record match (account-only)
 - Ambiguous classification
 - Limited source context
 
 **LOW** — ANY of the following:
+
 - Possible but very brief/unclear source
 - Missing multiple fields
 - Ambiguous whether finding is warranted
@@ -162,6 +170,7 @@ Set `auto_approve_eligible: true` only for HIGH confidence.
 3. Save updated queue
 
 **Queue schema:**
+
 ```json
 {
   "generated_at": "2026-04-01T16:00:00-07:00",
@@ -192,7 +201,8 @@ Set `auto_approve_eligible: true` only for HIGH confidence.
 **⚠️ MANDATORY — always execute, even if no findings generated.**
 
 Write to `~/.agent-data/example-insight-generator/.last-run`:
-```
+
+```text
 Last run: [current_timestamp]
 Scan period: [start_date] to [end_date] ([X] days)
 Items scanned: [N]
@@ -204,7 +214,7 @@ Findings queued: [P]
 
 ## Step 9: Show Summary
 
-```
+```text
 ═══════════════════════════════════════════════════════════
 ✅ INSIGHT GENERATOR COMPLETE
 ═══════════════════════════════════════════════════════════
@@ -231,7 +241,7 @@ Next: `show insight queue` to review
 
 When any tool operation fails, follow the Error Transparency Protocol:
 
-```
+```text
 1. STOP  — Do not silently continue
 2. INFORM — Tell user what failed and why
 3. EXPLAIN — Describe recovery approach

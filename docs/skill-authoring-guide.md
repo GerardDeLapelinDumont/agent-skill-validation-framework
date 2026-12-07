@@ -32,7 +32,7 @@ Our extensions address gaps the Anthropic standard explicitly acknowledges as un
 
 ## 1. Skill Structure (Anthropic-Compatible)
 
-```
+```text
 my-skill/
 ├── SKILL.md              # Core instructions + YAML metadata
 ├── README.md             # Human-readable description
@@ -77,6 +77,7 @@ Place this immediately after the Commands table:
 ### Why This Exists
 
 LLMs are non-deterministic by nature. Without STRICT mode, the agent may:
+
 - Skip steps it considers "unnecessary"
 - Reorder steps based on its own reasoning
 - Make assumptions instead of reading data
@@ -87,6 +88,7 @@ STRICT mode forces sequential, auditable execution — the closest we can get to
 ### The Invented Constraint Problem
 
 The most insidious STRICT mode violation is not skipping steps — it's **adding constraints that don't exist in the skill spec.** The agent applies its own "judgment" to filter, scope, or prioritize in ways the skill author never specified. Examples:
+
 - Filtering items by who sent them (when the skill says "scan all customer emails")
 - Deprioritizing data because it seems "less relevant" (when the skill says "log substantive correspondence")
 - Skipping a source because "it's not SA-led" (when the skill has no sender-role filter)
@@ -197,6 +199,7 @@ Scripts MUST print a single JSON object to stdout conforming to this schema:
 | `errors[].message` | string | Yes | Human-readable description |
 
 The agent consumes this output to:
+
 - Populate the summary display with specific failure reasons
 - Decide whether to queue (PASSED/WARNINGS) or exclude (FAILED) each item
 - Surface warnings to the user during review
@@ -255,6 +258,7 @@ The HIGH/MEDIUM/LOW criteria above are examples from a CRM use case. Every skill
 **Worked examples across three domains:**
 
 **Example A: CRM Activity Logger**
+
 | Question | Answer | Maps to |
 |----------|--------|---------|
 | Complete source? | Calendar event with customer attendees + meeting notes or email thread | HIGH requires both event + notes |
@@ -263,6 +267,7 @@ The HIGH/MEDIUM/LOW criteria above are examples from a CRM use case. Every skill
 | Discard? | <15 min meeting, no customer attendees, no notes | LOW or exclude |
 
 **Example B: File Cleanup / Memory Management**
+
 | Question | Answer | Maps to |
 |----------|--------|---------|
 | Complete source? | File exists, last-accessed date available, size known | HIGH requires all three |
@@ -271,6 +276,7 @@ The HIGH/MEDIUM/LOW criteria above are examples from a CRM use case. Every skill
 | Discard? | File modified in last 7 days, or is a dotfile/config | Exclude |
 
 **Example C: Presentation Builder**
+
 | Question | Answer | Maps to |
 |----------|--------|---------|
 | Complete source? | Slide has title, content, and speaker notes; follows brand rules | HIGH requires all three + brand pass |
@@ -302,7 +308,7 @@ This is documentation, not enforcement — the agent reads it and checks for the
 
 The queue JSON file is the data contract between skills. Both the producer and consumer must agree on the schema.
 
-```
+```text
 ┌─────────────────┐    pending-items.json    ┌─────────────────┐    external API    ┌──────────┐
 │   Generator     │ ──────────────────────► │   Queue/Review  │ ─────────────────► │  Submit  │
 │   (produces)    │                          │   (presents)    │                    │  (writes)│
@@ -310,6 +316,7 @@ The queue JSON file is the data contract between skills. Both the producer and c
 ```
 
 Rules:
+
 - The generator owns the schema — it defines the `drafts[]` structure
 - The reviewer reads the schema but never modifies it (only adds user decisions: approve/edit/dismiss)
 - The submitter maps from the queue schema to the external system's API
@@ -358,12 +365,13 @@ Skills that run periodically MUST track state to avoid duplicate processing.
 
 Store state in a dedicated data directory **separate from your skill definitions**. If your skills are managed by a platform that pushes updates, skill definition files can get overwritten. Runtime data (queues, state, logs) must survive those updates.
 
-```
+```text
 <skill-data-dir>/<skill-name>/.last-run
 ```
 
 Content:
-```
+
+```text
 Last run: 2026-04-01T16:00:00-07:00
 Scan period: 2026-03-25 to 2026-04-01 (7 days)
 Items scanned: 42
@@ -383,6 +391,7 @@ Items queued: 3
 ### Duplicate Detection
 
 Before adding to queue, check submission logs:
+
 ```markdown
 For each candidate:
 1. Search submitted-findings.json for matching title + account + date (±3 days)
@@ -397,7 +406,7 @@ For each candidate:
 
 When tool operations fail, the agent MUST follow this sequence:
 
-```
+```text
 1. STOP  — Do not silently continue
 2. INFORM — Tell user what failed and why
 3. EXPLAIN — Describe recovery approach
@@ -407,12 +416,14 @@ When tool operations fail, the agent MUST follow this sequence:
 ### Examples
 
 ❌ Wrong:
-```
+
+```text
 [Tool fails] → [Silently retries] → "Done!"
 ```
 
 ✅ Correct:
-```
+
+```text
 [Tool fails] → "I looked for pending-sifts.json but it doesn't exist yet.
 This appears to be the first run. Creating a new queue file..." → [Creates file] → "Done!"
 ```
@@ -428,6 +439,7 @@ STRICT mode (§2) guarantees steps execute in order. Error Transparency (§7) gu
 ### The Problem
 
 A skill that modifies files, writes to external systems, or builds artifacts incrementally can leave inconsistent state on mid-execution failure. Examples:
+
 - A file cleanup skill deletes 3 of 6 files, then fails on file 4
 - A presentation skill builds 5 of 8 slides, then the MCP server crashes
 - A queue submission skill submits 2 of 4 items to SFDC, then hits a permissions error
@@ -438,7 +450,7 @@ Without rollback guidance, the agent either silently continues (bad) or halts wi
 
 When a failure occurs after state has been modified, the Error Transparency Protocol (§7) extends from four steps to five:
 
-```
+```text
 1. STOP     — Do not silently continue
 2. INFORM   — Tell user what failed and why
 3. EXPLAIN  — Describe what state was modified before the failure
@@ -454,7 +466,8 @@ When a failure occurs after state has been modified, the Error Transparency Prot
 Skills that perform destructive or incremental operations SHOULD checkpoint state before each destructive step.
 
 **Checkpoint storage:**
-```
+
+```text
 ~/.agent-data/<skill>/checkpoints/<session-id>/
 ├── step-2.snapshot       # State before step 2 executed
 ├── step-4.snapshot       # State before step 4 executed
@@ -462,6 +475,7 @@ Skills that perform destructive or incremental operations SHOULD checkpoint stat
 ```
 
 **Manifest schema:**
+
 ```json
 {
   "session_id": "deck-2026-04-22-1045",
@@ -510,15 +524,18 @@ The snapshot is a copy of the artifact at that point in time. The format depends
 When offering recovery after a failure:
 
 **PROCEED** — Retry the failed step or skip it and continue.
+
 - Use when: The failure is transient (network timeout, rate limit) or the step is non-critical.
 - State: Unchanged from point of failure.
 
 **HALT** — Stop execution, keep partial state, preserve checkpoints.
+
 - Use when: The user needs to investigate or fix something before continuing.
 - State: Partial — some steps completed, checkpoints available for later rollback.
 - The user can resume later or rollback.
 
 **ROLLBACK** — Restore a previous checkpoint and optionally continue from there.
+
 - Use when: The partial state is worse than a previous state (e.g., a bad slide was added, a wrong record was submitted).
 - State: Restored to the selected checkpoint.
 - The user picks which checkpoint to restore to.
@@ -527,7 +544,7 @@ When offering recovery after a failure:
 
 Rollback isn't only for error recovery. Users may request rollback during normal operation:
 
-```
+```text
 User: "Undo the last slide"
 Agent: [Restores checkpoint from before last slide was added]
        [Continues from restored state]
@@ -543,9 +560,11 @@ Agent: [Restores checkpoint-step-2]
 - **Create:** Before each destructive step
 - **Retain:** For the duration of the session (or until the user explicitly clears them)
 - **Clean up:** On successful completion, offer to delete checkpoints:
-  ```
+
+  ```text
   "Presentation saved. Delete 6 checkpoints (12 MB)? [y/n]"
   ```
+
 - **Persist across sessions:** Checkpoints survive session restarts. If the user comes back tomorrow, they can still rollback.
 
 ### Declaring Rollback Support
@@ -569,7 +588,7 @@ Every skill MUST end with a structured summary.
 
 ### Template
 
-```
+```text
 ═══════════════════════════════════════════════════════════
 ✅ [SKILL NAME] COMPLETE
 ═══════════════════════════════════════════════════════════
